@@ -115,8 +115,9 @@ const bubble = (x: Ctx, bx: number, by: number, r: number, i: number): string =>
   `<g class="bu d${i % 8}"><circle cx="${bx}" cy="${by}" r="${r}" fill="#fff" fill-opacity=".14" stroke="${x.c('#eaf6ff')}" stroke-width="1.8" opacity=".9"/><path d="M${bx - r * 0.55},${by - r * 0.2} a${r * 0.6},${r * 0.6} 0 0,1 ${r * 0.45},${-r * 0.4}" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>`
 
 const paperBoat = (x: Ctx, bx: number, by: number, k: number, i: number): string =>
-  `<g class="bob d${i}" transform="translate(${bx},${by}) scale(${k})"><ellipse cy="6" rx="22" ry="4" fill="none" stroke="#fff" opacity=".45"/>` +
-  `<path d="M-16,0 h32 l-7,8 h-18 z" fill="${x.c('#f4efe2')}"/><path d="M-3,0 L-3,-18 L11,0 Z" fill="${x.c('#fbf8f0')}"/><path d="M-3,-18 L-9,0" stroke="${x.c('#d8d0bd')}" stroke-width="1.4"/></g>`
+  // The bob animates transform, so it sits inside the group that places the boat.
+  `<g transform="translate(${bx},${by}) scale(${k})"><g class="bob d${i}"><ellipse cy="6" rx="22" ry="4" fill="none" stroke="#fff" opacity=".45"/>` +
+  `<path d="M-16,0 h32 l-7,8 h-18 z" fill="${x.c('#f4efe2')}"/><path d="M-3,0 L-3,-18 L11,0 Z" fill="${x.c('#fbf8f0')}"/><path d="M-3,-18 L-9,0" stroke="${x.c('#d8d0bd')}" stroke-width="1.4"/></g></g>`
 
 /** A cheer: both arms up, a little hop. */
 const cheer: Pose = { eyes: 'happy', lift: 6, la: [-44, -60], ra: [44, -60] }
