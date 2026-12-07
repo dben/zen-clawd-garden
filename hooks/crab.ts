@@ -1,4 +1,4 @@
-import { mix } from './sky'
+import { mix, palShown } from './sky'
 import type { Ctx } from './sky'
 
 // The gardener: a small coral crab, drawn in its own space with its feet at
@@ -23,6 +23,16 @@ type Pose = {
 /** Which part of the garden the crab is drawn amongst. */
 export type Layer = 'house' | 'main'
 
+/** The visiting friend: placed in the garden's space, with its own props in its own space. */
+type Pal = {
+  at: readonly [number, number]
+  scale?: number
+  isFlipped?: boolean
+  pose: Pose
+  back?: string
+  front?: string
+}
+
 type Act = {
   at: readonly [number, number]
   scale?: number
@@ -34,12 +44,20 @@ type Act = {
   front?: string
   /** Art in the garden's space, drawn just before the crab. */
   world?: string
+  /** Where the friend is, when it is visiting. */
+  pal?: Pal
 }
 
-const crab = (x: Ctx, p: Pose): string => {
-  const body = x.c('#de7e5c')
-  const dark = x.c('#b85a3e')
-  const light = x.c('#ec9c7e')
+/** Coral for the gardener, lavender for its friend. */
+const COATS = {
+  coral: { body: '#de7e5c', dark: '#b85a3e', light: '#ec9c7e' },
+  purple: { body: '#9b82d6', dark: '#7660b5', light: '#b8a6ea' },
+} as const
+
+const crab = (x: Ctx, p: Pose, coat: keyof typeof COATS = 'coral'): string => {
+  const body = x.c(COATS[coat].body)
+  const dark = x.c(COATS[coat].dark)
+  const light = x.c(COATS[coat].light)
   const ink = x.c('#2b1b17')
   const d = p.isSitting === true ? 8 : 0
   const la = p.la ?? [-44, -32]
@@ -89,6 +107,19 @@ const snores = (x: Ctx, sx: number, sy: number): string => {
 
 const teacup = (x: Ctx): string =>
   `<path d="M33,-59 h17 l-2.5,13 h-12 z" fill="${x.c('#eef1e6')}"/><path class="st" d="M38,-64 q-4,-6 0,-12 q4,-6 0,-11 M46,-65 q-4,-5 0,-10" stroke="#fff" stroke-width="2" fill="none" opacity=".65" stroke-linecap="round"/>`
+
+const riceBall = (x: Ctx, cx: number, cy: number): string =>
+  `<path d="M${cx},${cy} q8,0 14,14 q2,6 -6,6 h-16 q-8,0 -6,-6 q6,-14 14,-14 z" fill="${x.c('#fbf8f0')}"/><rect x="${cx - 6}" y="${cy + 14}" width="12" height="7" fill="${x.c('#2d3a2f')}"/>`
+
+const bubble = (x: Ctx, bx: number, by: number, r: number, i: number): string =>
+  `<g class="bu d${i % 8}"><circle cx="${bx}" cy="${by}" r="${r}" fill="#fff" fill-opacity=".14" stroke="${x.c('#eaf6ff')}" stroke-width="1.8" opacity=".9"/><path d="M${bx - r * 0.55},${by - r * 0.2} a${r * 0.6},${r * 0.6} 0 0,1 ${r * 0.45},${-r * 0.4}" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>`
+
+const paperBoat = (x: Ctx, bx: number, by: number, k: number, i: number): string =>
+  `<g class="bob d${i}" transform="translate(${bx},${by}) scale(${k})"><ellipse cy="6" rx="22" ry="4" fill="none" stroke="#fff" opacity=".45"/>` +
+  `<path d="M-16,0 h32 l-7,8 h-18 z" fill="${x.c('#f4efe2')}"/><path d="M-3,0 L-3,-18 L11,0 Z" fill="${x.c('#fbf8f0')}"/><path d="M-3,-18 L-9,0" stroke="${x.c('#d8d0bd')}" stroke-width="1.4"/></g>`
+
+/** A cheer: both arms up, a little hop. */
+const cheer: Pose = { eyes: 'happy', lift: 6, la: [-44, -60], ra: [44, -60] }
 
 const ACTS: Record<string, (x: Ctx) => Act> = {
   meditate: () => ({
@@ -156,8 +187,15 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
       `<path d="M-62,8 l26,-18 M-12,8 l26,-18 M38,8 l26,-18" stroke="${x.c('#f3e6d0')}" stroke-width="4" opacity=".7"/>`,
     front:
       `<rect x="54" y="-13" width="31" height="13" rx="2" fill="${x.c('#3b2f2c')}"/><rect x="57" y="-11" width="11" height="7" fill="${x.c('#f4f0e6')}"/><rect x="71" y="-11" width="11" height="7" fill="${x.c('#e7a54a')}"/>` +
-      `<path d="M44,-74 q8,0 14,14 q2,6 -6,6 h-16 q-8,0 -6,-6 q6,-14 14,-14 z" fill="${x.c('#fbf8f0')}"/><rect x="38" y="-60" width="12" height="7" fill="${x.c('#2d3a2f')}"/>` +
+      riceBall(x, 44, -74) +
       `<rect x="-74" y="-14" width="13" height="11" rx="2.5" fill="${x.c('#8fb3a0')}"/>`,
+    pal: {
+      at: [-640, -58],
+      isFlipped: true,
+      pose: { isSitting: true, eyes: 'happy', ra: [42, -46] },
+      back: `<path d="M-50,8 L56,8 L70,-6 L-36,-6 Z" fill="${x.c('#e9c46a')}"/>`,
+      front: riceBall(x, 44, -74),
+    },
   }),
 
   nap: x => ({
@@ -195,6 +233,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
       teacup(x) +
       `<rect x="-86" y="-4" width="46" height="4" rx="2" fill="${x.c('#8a5a3c')}"/><ellipse cx="-63" cy="-14" rx="14" ry="11" fill="${x.c('#6d5a4c')}"/>` +
       `<path d="M-50,-16 l10,-6 M-70,-25 q7,-9 14,0" stroke="${x.c('#6d5a4c')}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`,
+    pal: { at: [848, -226], scale: 1, pose: { isSitting: true, eyes: 'happy', ra: [42, -44] }, front: teacup(x) },
   }),
 
   stones: x => ({
@@ -209,6 +248,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
     at: [510, -173],
     pose: { ra: [44, -52], eyes: 'up' },
     front: `<path d="M44,-52 L58,-62" stroke="${x.c('#c8b08a')}" stroke-width="2.6" stroke-linecap="round"/><circle cx="58" cy="-66" r="10" fill="#ffd98a" opacity=".45"/><path d="M58,-72 q4.5,5 0,10 q-4.5,-5 0,-10 z" fill="#ffcf5a"/>`,
+    pal: { at: [664, -166], isFlipped: true, pose: { eyes: 'up', ra: [42, -56] } },
   }),
 
   flute: x => {
@@ -217,6 +257,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
       at: [-647, -217],
       pose: { isSitting: true, eyes: 'closed', la: [-40, -26], ra: [40, -20] },
       front: `<path d="M-4,-30 L52,-14" stroke="${x.c('#c9b07a')}" stroke-width="4.5" stroke-linecap="round"/><g class="st">${note(64, -64, ink)}${note(88, -88, ink)}${note(56, -104, ink)}</g>`,
+      pal: { at: [-500, -170], scale: 1, isFlipped: true, pose: { isSitting: true, eyes: 'closed', tilt: 4 } },
     }
   },
 
@@ -227,6 +268,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
       `<path d="M70,0 L85,-50 L100,0 M85,-50 V-6" stroke="${x.c('#6a5a4a')}" stroke-width="3.2" stroke-linecap="round" fill="none"/>` +
       `<path d="M62,-34 L112,-76" stroke="${x.c('#3f4f7a')}" stroke-width="11" stroke-linecap="round"/><path d="M109,-73.5 l7,-6" stroke="${x.c('#c9a24a')}" stroke-width="12" stroke-linecap="round"/>` +
       `<path d="M62,-34 l-8,6.5" stroke="${x.c('#2e3a5c')}" stroke-width="5.5" stroke-linecap="round"/>`,
+    pal: { at: [720, -34], pose: { eyes: 'up', la: [-44, -60], ra: [42, -34] } },
     world: '<g class="tw"><path d="M640,-700 l-96,36" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/><path d="M640,-714 l3,11 l11,3 l-11,3 l-3,11 l-3,-11 l-11,-3 l11,-3 z" fill="#fff" opacity=".95"/></g>',
   }),
 
@@ -258,6 +300,12 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
       `<ellipse cx="0" cy="4" rx="64" ry="12" fill="${mix(x.sky.low, x.c('#6f9fb5'), 0.45)}" opacity=".9"/>` +
       `<path d="M-48,0 q-14,-24 -30,-8 M48,0 q14,-24 30,-8 M-28,2 q-6,-20 -18,-24 M28,2 q6,-20 18,-24" stroke="${x.c('#d7eef8')}" stroke-width="3.2" fill="none" stroke-linecap="round"/>` +
       `<path d="M-84,-22 h0 M84,-22 h0 M-58,-34 h0 M58,-34 h0 M0,-2 h0" stroke="${x.c('#d7eef8')}" stroke-width="5" stroke-linecap="round"/>`,
+    pal: {
+      at: [-560, -40],
+      isFlipped: true,
+      pose: { eyes: 'happy', hat: 'rain', la: [-44, -40], ra: [44, -70] },
+      back: `<ellipse cx="0" cy="4" rx="52" ry="10" fill="${mix(x.sky.low, x.c('#6f9fb5'), 0.45)}" opacity=".9"/><path d="M-40,0 q-10,-18 -24,-6 M40,0 q10,-18 24,-6" stroke="${x.c('#d7eef8')}" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+    },
   }),
 
   shelter: x => ({
@@ -265,6 +313,12 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
     scale: 1,
     pose: { isSitting: true, eyes: 'up', ra: [42, -44], la: [-36, -26] },
     front: `<path d="M-37,-38 Q0,-26 37,-38 L39,-7 H-39 Z" fill="${x.c('#6a8f7a')}"/><path d="M-37,-38 Q0,-26 37,-38" stroke="${x.c('#8fb3a0')}" stroke-width="4" fill="none"/>` + teacup(x),
+    pal: {
+      at: [848, -226],
+      scale: 1,
+      pose: { isSitting: true, eyes: 'up', la: [-36, -26] },
+      front: `<path d="M-37,-38 Q0,-26 37,-38 L39,-7 H-39 Z" fill="${x.c('#c98a6a')}"/><path d="M-37,-38 Q0,-26 37,-38" stroke="${x.c('#e0ab8c')}" stroke-width="4" fill="none"/>`,
+    },
   }),
 
   kite: x => ({
@@ -275,6 +329,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
       `<g transform="translate(-420,-560) rotate(-24)"><path d="M0,44 q-16,18 -2,36 q14,16 -2,34 q-12,14 -4,30" stroke="${x.c('#f3c14e')}" stroke-width="3.2" fill="none" stroke-linecap="round"/>` +
       `<path d="M0,-36 L25,0 L0,46 L-25,0 Z" fill="${x.c('#e0563f')}"/><path d="M0,-36 V46 M-25,0 H25" stroke="${x.c('#f7d9a8')}" stroke-width="1.8"/>` +
       `<circle cx="-8" cy="-6" r="2.6" fill="${x.c('#2b1b17')}"/><circle cx="8" cy="-6" r="2.6" fill="${x.c('#2b1b17')}"/></g>`,
+    pal: { at: [-890, -40], pose: { ...cheer, eyes: 'up' } },
   }),
 
   snowcrab: x => {
@@ -288,6 +343,12 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
         `<path d="M96,-8 v8 M116,-8 v8 M138,-8 v8" stroke="${white}" stroke-width="10" stroke-linecap="round"/><rect x="84" y="-52" width="68" height="46" rx="17" fill="${white}"/>` +
         `<circle cx="106" cy="-33" r="3.2" fill="${x.c('#2b1b17')}"/><circle cx="130" cy="-33" r="3.2" fill="${x.c('#2b1b17')}"/><path d="M111,-22 q7,5 14,0" stroke="${x.c('#2b1b17')}" stroke-width="2" fill="none" stroke-linecap="round"/>` +
         `<path d="M85,-30 l-16,-13 m5,4 l-2,-9 M151,-30 l16,-13 m-5,4 l2,-9" stroke="${x.c('#6a4a35')}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+      pal: {
+        at: [740, -30],
+        isFlipped: true,
+        pose: { eyes: 'happy', ra: [46, -40] },
+        front: `<rect x="-34" y="-27" width="68" height="9" fill="${x.c('#3f9a8c')}"/><rect x="13" y="-21" width="9" height="19" rx="2" fill="${x.c('#2f7d71')}"/><circle cx="58" cy="-41" r="8" fill="${white}"/>`,
+      },
     }
   },
 
@@ -298,6 +359,68 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
       `<circle class="fl" cx="62" cy="-72" r="64" fill="url(#hl)"/><path d="M44,-50 L62,-98 V-88" stroke="${x.c('#6a4a35')}" stroke-width="3" fill="none" stroke-linecap="round"/>` +
       '<ellipse cx="62" cy="-72" rx="11" ry="14" fill="#ffdc92"/><path d="M51,-72 h22 M53,-80 h18 M53,-64 h18" stroke="#e0a94a" stroke-width="1"/>' +
       `<rect x="57" y="-88" width="10" height="3" fill="${x.c('#3b2f2c')}"/><rect x="57" y="-59" width="10" height="3" fill="${x.c('#3b2f2c')}"/>`,
+  }),
+
+  bubbles: x => ({
+    at: [-560, -40],
+    isFlipped: true,
+    pose: { eyes: 'happy', ra: [44, -54] },
+    front: `<path d="M44,-54 L58,-70" stroke="${x.c('#c9a24a')}" stroke-width="3" stroke-linecap="round"/><circle cx="63" cy="-76" r="7" fill="none" stroke="${x.c('#c9a24a')}" stroke-width="2.6"/>`,
+    world: ([[-660, -150, 12], [-712, -214, 9], [-776, -170, 15], [-690, -268, 7], [-840, -236, 11], [-630, -118, 6], [-760, -300, 8]] as const)
+      .map(([bx, by, r], i) => bubble(x, bx, by, r, i))
+      .join(''),
+    pal: { at: [-880, -40], pose: cheer },
+  }),
+
+  read: x => ({
+    at: [-760, -112],
+    scale: 1.05,
+    pose: { isSitting: true, la: [-26, -20], ra: [26, -20] },
+    front:
+      `<path d="M-30,-14 L0,-10 L30,-14 L30,4 L0,8 L-30,4 Z" fill="${x.c('#5a7fa8')}"/>` +
+      `<path d="M-27,-30 Q-13,-34 0,-27 Q13,-34 27,-30 V-6 Q13,-10 0,-3 Q-13,-10 -27,-6 Z" fill="${x.c('#fbf6e8')}"/><path d="M0,-27 V-3" stroke="${x.c('#c9bfa6')}" stroke-width="1.4"/>` +
+      `<path d="M-22,-24 h15 M-22,-19 h13 M-22,-14 h15 M5,-24 h15 M5,-19 h12 M5,-14 h15" stroke="${x.c('#b9b2a0')}" stroke-width="1.6" stroke-linecap="round"/>`,
+  }),
+
+  boats: x => ({
+    at: [-590, -98],
+    pose: { isSitting: true, eyes: 'happy', ra: [46, -40] },
+    front: `<g transform="translate(58,-44) scale(.7)"><path d="M-16,0 h32 l-7,8 h-18 z" fill="${x.c('#f4efe2')}"/><path d="M-3,0 L-3,-18 L11,0 Z" fill="${x.c('#fbf8f0')}"/></g>`,
+    world: paperBoat(x, -478, -150, 1.1, 1) + paperBoat(x, -392, -184, 0.85, 4) + paperBoat(x, -300, -168, 0.7, 6),
+    pal: {
+      at: [-700, -86],
+      pose: { isSitting: true, eyes: 'happy', ra: [44, -54] },
+      front: `<g transform="translate(50,-66) scale(.8)"><path d="M-16,0 h32 l-7,8 h-18 z" fill="${x.c('#f7d9e4')}"/><path d="M-3,0 L-3,-18 L11,0 Z" fill="${x.c('#fbeef3')}"/></g>`,
+    },
+  }),
+
+  plant: x => ({
+    at: [-600, -38],
+    pose: { eyes: 'happy', la: [-40, -22], ra: [44, -40] },
+    back: `<ellipse cx="62" cy="-2" rx="24" ry="7" fill="${x.c('#7a5a3e')}"/>`,
+    front:
+      `<path d="M-40,-22 L-48,-8" stroke="${x.c('#8a6540')}" stroke-width="4" stroke-linecap="round"/><path d="M-52,-10 l8,4 l-8,12 l-6,-6 z" fill="${x.c('#9aa3ad')}"/>` +
+      `<path d="M62,-4 V-30" stroke="${x.g('#5e9a4a')}" stroke-width="3" stroke-linecap="round"/><path d="M62,-22 q-14,-4 -16,-14 q12,0 16,14 z M62,-28 q12,-6 18,-16 q-14,0 -18,16 z" fill="${x.g('#7fbf5e')}"/>`,
+  }),
+
+  fireflies: x => ({
+    at: [560, -40],
+    pose: { eyes: 'happy', ra: [46, -56] },
+    front:
+      `<circle class="fl" cx="58" cy="-72" r="44" fill="url(#hl)"/><rect x="46" y="-88" width="24" height="30" rx="7" fill="${x.c('#dff3ff')}" fill-opacity=".3" stroke="${x.c('#cfe6f0')}" stroke-width="2"/>` +
+      `<rect x="47" y="-92" width="22" height="5" rx="1.5" fill="${x.c('#8a6a45')}"/>` +
+      '<g class="tw" fill="#f1ff9a"><circle cx="53" cy="-76" r="2.4"/><circle cx="63" cy="-67" r="2.4"/><circle cx="59" cy="-81" r="2"/><circle cx="65" cy="-77" r="2"/></g>',
+    world: '<g fill="#f1ff9a"><g class="f1"><circle cx="640" cy="-170" r="7" opacity=".25"/><circle cx="640" cy="-170" r="2.3"/><circle cx="700" cy="-210" r="7" opacity=".25"/><circle cx="700" cy="-210" r="2.3"/></g><g class="f2"><circle cx="590" cy="-200" r="7" opacity=".25"/><circle cx="590" cy="-200" r="2.3"/><circle cx="760" cy="-150" r="7" opacity=".25"/><circle cx="760" cy="-150" r="2.3"/></g></g>',
+    pal: { at: [730, -40], isFlipped: true, pose: { ...cheer, eyes: 'up' } },
+  }),
+
+  kemari: x => ({
+    at: [-880, -40],
+    pose: { eyes: 'up', tilt: 6, lift: 4, la: [-46, -46], ra: [44, -56] },
+    world:
+      '<path d="M-840,-110 Q-740,-330 -640,-110" stroke="#fff" stroke-width="2.4" stroke-dasharray="2 10" stroke-linecap="round" fill="none" opacity=".6"/>' +
+      `<g class="kb"><circle cx="-740" cy="-224" r="12" fill="${x.c('#f3efe4')}"/><path d="M-752,-224 q12,-8 24,0 M-740,-236 q-7,12 0,24" stroke="${x.c('#c76a4a')}" stroke-width="2" fill="none"/></g>`,
+    pal: { at: [-600, -40], isFlipped: true, pose: { eyes: 'up', tilt: 6, lift: 4, la: [-46, -46], ra: [44, -56] } },
   }),
 }
 
@@ -311,10 +434,15 @@ export const activityArt = (x: Ctx): { x: number; layer: Layer; svg: string } =>
   const soft: Ctx = { ...x, c: x.cc }
   const act = make(soft)
   const scale = act.scale ?? 1.15
-  const flip = act.isFlipped === true ? -scale : scale
+  const place = (at: readonly [number, number], k: number, isFlipped: boolean | undefined, art: string): string =>
+    `<g transform="translate(${at[0]},${at[1]}) scale(${isFlipped === true ? -k : k},${k})">${art}</g>`
+  const pal = act.pal !== undefined && palShown(x.v) ? act.pal : undefined
   return {
     x: act.at[0],
     layer: act.layer ?? 'main',
-    svg: `${act.world ?? ''}<g transform="translate(${act.at[0]},${act.at[1]}) scale(${flip},${scale})">${act.back ?? ''}${crab(soft, act.pose)}${act.front ?? ''}</g>`,
+    svg:
+      (act.world ?? '') +
+      (pal === undefined ? '' : place(pal.at, pal.scale ?? scale, pal.isFlipped, `${pal.back ?? ''}${crab(soft, pal.pose, 'purple')}${pal.front ?? ''}`)) +
+      place(act.at, scale, act.isFlipped, `${act.back ?? ''}${crab(soft, act.pose)}${act.front ?? ''}`),
   }
 }

@@ -124,3 +124,21 @@ test('the layout and the centre can be set, and are remembered in the picture', 
   await $.command.run(garden('layout scaled'))
   expect(await draw()).toMatch(/viewBox="0 0 1950 900"/)
 })
+
+test('a friend can be previewed, and joins in with what the crab is doing', async ($, on) => {
+  world(on, 0)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+
+  const together = await $.command.run(garden('preview picnic friend'))
+  expect(together.text).toMatch(/rice balls.*with a purple friend visiting/)
+  const ui = await $.ui.mount({ ...BACKDROP, surface: 'desktop' })
+  expect(String((await ui.find({ type: 'Svg' }))?.props.alt)).toMatch(/purple friend/)
+  await ui.unmount()
+
+  const alone = await $.command.run(garden('preview picnic alone'))
+  expect(alone.text).not.toMatch(/friend/)
+
+  // Some things the crab does alone, whoever is over.
+  const solo = await $.command.run(garden('preview fish friend'))
+  expect(solo.text).not.toMatch(/friend visiting/)
+})

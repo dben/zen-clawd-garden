@@ -14,6 +14,8 @@ export type GardenView = {
   moon: number
   /** What the crab is doing, a key of ACTIVITIES. */
   activity: string
+  /** A purple friend is visiting the garden. */
+  friend: boolean
   /** Ambient animation on or off. */
   motion: boolean
   /** True: one unit is one pixel and the horizon stays 300 px up. False: the picture scales to cover the window. */
@@ -28,6 +30,7 @@ export type GardenOverride = {
   weather?: Weather
   windy?: boolean
   activity?: string
+  friend?: boolean
 }
 
 declare module 'claude-code' {

@@ -1,6 +1,6 @@
 import type { GardenView } from '../types'
 import { activityArt, koi } from './crab'
-import { ACTIVITIES, clamp, makeCtx, mix, shade, sunTimes } from './sky'
+import { ACTIVITIES, clamp, makeCtx, mix, palShown, shade, sunTimes } from './sky'
 import type { Ctx } from './sky'
 
 // The garden is drawn in real pixels, measured from the middle of the window's
@@ -852,6 +852,8 @@ const motion = (v: GardenView): string => {
     '.pt{animation:pt 30s linear infinite}@keyframes pt{to{transform:translateY(450px)}}' +
     '.lf{animation:lf 50s linear infinite}@keyframes lf{to{transform:translate(886.3px,156.3px)}}' +
     '.bob{animation:bob 5s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-2.5px)}}' +
+    '.bu{animation:bu 7s ease-in-out infinite}@keyframes bu{50%{transform:translate(-8px,-12px)}}' +
+    '.kb{animation:kb 1.6s ease-in-out infinite alternate}@keyframes kb{from{transform:translateY(-14px)}to{transform:translateY(10px)}}' +
     '.zz,.st{animation:zz 4s ease-in-out infinite}@keyframes zz{0%{opacity:0;transform:translateY(6px)}45%{opacity:.9}100%{opacity:0;transform:translateY(-10px)}}' +
     '.fl{animation:fl 3s ease-in-out infinite alternate}@keyframes fl{from{opacity:.6}}' +
     '.lt{animation:lt 10s linear infinite}@keyframes lt{0%,90%,95%,100%{opacity:0}91%,94%{opacity:.95}}' +
@@ -970,5 +972,5 @@ const clock = (minute: number): string => `${Math.floor(minute / 60)}:${String(m
 /** The scene in words, for a reader who cannot see it and for /garden. */
 export const describe = (v: GardenView): string => {
   const sky = v.weather === 'clear' ? 'a clear sky' : v.weather === 'cloudy' ? 'a few clouds' : v.weather === 'overcast' ? 'an overcast sky' : v.weather === 'storm' ? 'a thunderstorm' : v.weather
-  return `A garden with a pond, a red bridge and a tea house at ${clock(v.minute)} under ${sky}${v.windy ? ', windy' : ''}. The crab is ${ACTIVITIES[v.activity] ?? 'resting'}.`
+  return `A garden with a pond, a red bridge and a tea house at ${clock(v.minute)} under ${sky}${v.windy ? ', windy' : ''}. The crab is ${ACTIVITIES[v.activity] ?? 'resting'}${palShown(v) && v.activity !== 'kemari' ? ', with a purple friend visiting' : ''}.`
 }

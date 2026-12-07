@@ -5,15 +5,15 @@ import type { GardenOverride, GardenView, Weather } from '../types'
 import { makeColors } from './make-colors.js'
 import { lookFor } from './palette'
 import { buildScene, describe } from './scene'
-import { ACTIVITIES, moonPhase, pickActivity, sunTimes, weatherOf } from './sky'
+import { ACTIVITIES, friendHere, moonPhase, pickActivity, sunTimes, weatherOf } from './sky'
 
 // A crab tends a garden behind the conversation. Once a minute the mod works
 // out the local time, reads the weather when its last reading is stale, and
 // redraws the scene and the app's colours when either has moved on.
 
 const SCENE = 'garden'
-const view = atom({ plugin: 'zen-clawd-garden', key: 'view' } as const, null, { shape: 'view-2' })
-const override = atom({ plugin: 'zen-clawd-garden', key: 'override' } as const, {}, { shape: 'override-1' })
+const view = atom({ plugin: 'zen-clawd-garden', key: 'view' } as const, null, { shape: 'view-3' })
+const override = atom({ plugin: 'zen-clawd-garden', key: 'override' } as const, {}, { shape: 'override-2' })
 
 /** One weather reading, kept in the store so every session shares it. */
 type Report = { at: number; code: number; cloud: number; wind: number; gust: number; sunrise: number; sunset: number; offset: number }
@@ -154,8 +154,19 @@ const viewAt = (now: number, forced: GardenOverride): GardenView => {
     sunset: r?.sunset ?? 1110,
     weather: forced.weather ?? (fresh === null ? 'clear' : weatherOf(fresh.code, fresh.cloud)),
     windy: forced.windy ?? (fresh !== null && (fresh.wind >= 28 || fresh.gust >= 45)),
+    day: Math.floor(local / 1440),
   }
-  return { ...base, moon: Math.round(moonPhase(now) * 50) / 50, activity: forced.activity ?? pickActivity(base), motion: S.isMoving, fixed: S.isFixed, shift: S.shift }
+  const friend = forced.friend ?? friendHere(base)
+  const { day: _, ...rest } = base
+  return {
+    ...rest,
+    moon: Math.round(moonPhase(now) * 50) / 50,
+    activity: forced.activity ?? pickActivity({ ...base, friend }),
+    friend,
+    motion: S.isMoving,
+    fixed: S.isFixed,
+    shift: S.shift,
+  }
 }
 
 /** Sets the theme when the colours or the veil changed, and not otherwise. */
@@ -270,7 +281,7 @@ export const register: Register = on => {
     if (verb === 'list') {
       const things = Object.entries(ACTIVITIES).map(([id, label]) => `  ${id}: ${label}`)
       return {
-        text: `The crab's activities:\n${things.join('\n')}\n\nPreview any of them, a weather (${WEATHERS.join(', ')}, windy) or a time (14:30, ${Object.keys(TIMES).join(', ')}): /garden preview rain dusk`,
+        text: `The crab's activities:\n${things.join('\n')}\n\nPreview any of them, a weather (${WEATHERS.join(', ')}, windy), a visit (friend, alone) or a time (14:30, ${Object.keys(TIMES).join(', ')}): /garden preview picnic friend`,
       }
     }
 
@@ -286,6 +297,8 @@ export const register: Register = on => {
           forced.minute = Math.round(named(rise, set))
         } else if (word === 'windy' || word === 'calm') {
           forced.windy = word === 'windy'
+        } else if (word === 'friend' || word === 'alone') {
+          forced.friend = word === 'friend'
         } else if ((WEATHERS as readonly string[]).includes(word)) {
           forced.weather = word as Weather
         } else if (word in ACTIVITIES) {
