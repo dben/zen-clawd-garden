@@ -220,12 +220,78 @@ export const ACTIVITIES: Record<string, string> = {
   kite: 'flying a kite in the wind',
   snowcrab: 'building a snow crab',
   lanternwalk: 'walking through the mist with a lantern',
+  bubbles: 'blowing bubbles',
+  read: 'reading under the cherry tree',
+  boats: 'sailing paper boats on the pond',
+  plant: 'planting a seedling',
+  fireflies: 'watching fireflies glow in a jar',
+  kemari: 'playing kemari, kicking a ball back and forth with a friend',
 }
 
-const DAYTIME = ['stretch', 'water', 'feedkoi', 'rake', 'prune', 'sweep', 'picnic', 'nap', 'fish', 'paint', 'tea', 'stones'] as const
+/** What a visiting friend joins in with. Kemari takes two, so the friend is always there for it. */
+export const WITH_FRIEND: ReadonlySet<string> = new Set(['picnic', 'bubbles', 'boats', 'kite', 'tea', 'shelter', 'puddles', 'snowcrab', 'flute', 'lanterns', 'fireflies', 'stargaze', 'kemari'])
 
-/** What the crab does at this minute, in this weather. */
-export const pickActivity = (v: Pick<GardenView, 'minute' | 'sunrise' | 'sunset' | 'weather' | 'windy'>): string => {
+/** Whether the friend is drawn in this view. */
+export const palShown = (v: Pick<GardenView, 'activity' | 'friend'>): boolean =>
+  v.activity === 'kemari' || (v.friend && WITH_FRIEND.has(v.activity))
+
+/** A number from the date and a salt: the same all day, different the next. */
+const roll = (day: number, salt: number): number => {
+  let h = (Math.imul(day, 0x9e3779b1) + Math.imul(salt + 1, 0x85ebca77)) | 0
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b)
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35)
+  return (h ^ (h >>> 16)) >>> 0
+}
+
+const choose = (list: readonly string[], day: number, salt: number): string => list[roll(day, salt) % list.length] ?? list[0] ?? 'tea'
+
+/** About two days in seven, a purple friend comes over. */
+export const isVisitDay = (day: number): boolean => roll(day, 1000) % 7 < 2
+
+// The day runs in twelve stretches from just after sunrise to just before sunset. Each has a few
+// things the crab might do there; the date picks one, so a day holds together and the next differs.
+const DAYTIME: readonly (readonly string[])[] = [
+  ['stretch', 'water', 'bubbles'],
+  ['water', 'feedkoi', 'rake'],
+  ['feedkoi', 'rake', 'plant', 'sweep'],
+  ['rake', 'prune', 'plant', 'bubbles'],
+  ['prune', 'sweep', 'read', 'boats'],
+  ['sweep', 'picnic', 'fish', 'feedkoi'],
+  ['picnic', 'read', 'nap'],
+  ['nap', 'fish', 'boats', 'read'],
+  ['fish', 'paint', 'bubbles', 'plant'],
+  ['paint', 'stones', 'boats', 'water'],
+  ['tea', 'paint', 'read', 'stones'],
+  ['stones', 'tea', 'feedkoi', 'sweep'],
+]
+
+/** The friend arrives in the fourth stretch; after that, these. */
+const ARRIVES = 3
+const TOGETHER: readonly (readonly string[])[] = [
+  ['kemari', 'bubbles', 'boats'],
+  ['kemari', 'boats', 'bubbles'],
+  ['picnic', 'kemari'],
+  ['picnic', 'boats'],
+  ['bubbles', 'boats', 'kemari'],
+  ['kemari', 'bubbles', 'picnic'],
+  ['boats', 'kemari'],
+  ['tea', 'bubbles'],
+  ['tea', 'kemari'],
+]
+
+/** A local day number; and, when a preview says so, whether the friend is over. */
+type Plan = Pick<GardenView, 'minute' | 'sunrise' | 'sunset' | 'weather' | 'windy'> & { day: number; friend?: boolean }
+
+/** Whether the friend is in the garden at this minute of this day. */
+export const friendHere = (v: Plan): boolean => {
+  const { rise, set } = sunTimes(v)
+  const dayStart = rise + 30
+  const arrives = dayStart + ((set - 20 - dayStart) * ARRIVES) / DAYTIME.length
+  return isVisitDay(v.day) && v.minute >= arrives && v.minute < 23 * 60
+}
+
+/** What the crab does at this minute, in this weather, on this day. */
+export const pickActivity = (v: Plan): string => {
   const { rise, set } = sunTimes(v)
   const m = v.minute
   if (m < rise - 45 || m >= 23 * 60) {
@@ -234,6 +300,7 @@ export const pickActivity = (v: Pick<GardenView, 'minute' | 'sunrise' | 'sunset'
   if (v.weather === 'storm') {
     return 'shelter'
   }
+  const isFriend = v.friend ?? friendHere(v)
   const dayStart = rise + 30
   const dayEnd = set - 20
   const slot = Math.floor(((m - dayStart) / (dayEnd - dayStart)) * DAYTIME.length)
@@ -242,14 +309,14 @@ export const pickActivity = (v: Pick<GardenView, 'minute' | 'sunrise' | 'sunset'
     if (!isDay) {
       return m < dayStart ? 'umbrella' : 'shelter'
     }
-    // Tea is still tea in the rain; the rest of the day is spent out in it.
-    return DAYTIME[slot] === 'tea' ? 'tea' : slot % 2 === 0 ? 'umbrella' : 'puddles'
+    return choose(isFriend ? ['puddles', 'puddles', 'tea'] : ['umbrella', 'puddles', 'umbrella', 'puddles', 'tea'], v.day, slot)
   }
   if (m < dayStart) {
     return v.weather === 'fog' ? 'lanternwalk' : 'meditate'
   }
   if (isDay) {
-    const usual = DAYTIME[slot] ?? 'tea'
+    const together = TOGETHER[slot - ARRIVES]
+    const usual = choose(isFriend && together !== undefined ? together : (DAYTIME[slot] ?? ['tea']), v.day, slot)
     if (v.weather === 'snow') {
       // Too cold to nap, picnic or water: a snow crab gets built, or there is tea.
       const isCosy = usual === 'tea' || usual === 'sweep' || usual === 'stones' || usual === 'paint'
@@ -263,11 +330,12 @@ export const pickActivity = (v: Pick<GardenView, 'minute' | 'sunrise' | 'sunset'
     }
     return usual
   }
+  const isStarry = v.weather === 'clear' || v.weather === 'cloudy'
   if (m < set + 50) {
     return 'lanterns'
   }
   if (m < set + 140) {
-    return v.weather === 'fog' ? 'lanternwalk' : 'flute'
+    return v.weather === 'fog' ? 'lanternwalk' : isStarry ? choose(['flute', 'fireflies'], v.day, 20) : 'flute'
   }
-  return v.weather === 'clear' || v.weather === 'cloudy' ? 'stargaze' : 'tea'
+  return isStarry ? 'stargaze' : 'tea'
 }

@@ -8,7 +8,8 @@ Inspired by Gmail's old "Zen Fox Tea House" theme. This is an unofficial fan pro
 
 ## What it does
 
-- **A day in the garden.** Clawd has 23 things it does, picked by the hour and the weather: stretching at dawn, watering, feeding the koi, raking gravel, painting, tea, lighting lanterns, stargazing, sleeping in the tea room.
+- **A day in the garden.** Clawd has 29 things it does, picked by the hour, the weather and the date: stretching at dawn, watering, feeding the koi, raking gravel, blowing bubbles, sailing paper boats, painting, tea, lighting lanterns, catching fireflies, stargazing, sleeping in the tea room. Each part of the day has a few possibilities, so no two days run quite the same.
+- **A visiting friend.** About two days a week, a purple Clawd comes over from late morning until bedtime. They have picnics, blow bubbles, sail boats, take tea, play kemari and look at the stars together.
 - **Weather.** Rain brings an umbrella or puddles to splash in, wind brings a kite and blowing leaves, snow brings a snow crab. Fog, storms and overcast skies each look different.
 - **Sky and colors.** Sunrise, golden hour, dusk and night are timed to your real sunrise and sunset, with the right moon phase. The app's own colors shift with them.
 - **Slow motion.** Clouds drift, stars twinkle, fireflies wander, koi circle the pond, rain ripples the water, petals fall, plants stir in the breeze and Clawd blinks.
@@ -38,7 +39,7 @@ The garden is drawn by the desktop and mobile apps. Nothing is drawn in a termin
 | --- | --- |
 | `/garden` | Says what the garden is showing and why |
 | `/garden list` | Lists everything Clawd does |
-| `/garden preview rain dusk` | Previews an activity, a weather or a time (`fish`, `snow`, `windy`, `21:00`, `sunrise`) |
+| `/garden preview rain dusk` | Previews an activity, a weather, a visit or a time (`fish`, `snow`, `windy`, `friend`, `alone`, `21:00`, `sunrise`) |
 | `/garden live` | Goes back to the real sky |
 | `/garden motion on\|off` | Turns the animation on or off |
 | `/garden veil clear\|soft\|frosted` | How strongly the app's panels frost over the garden |

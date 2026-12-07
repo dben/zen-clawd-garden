@@ -1,6 +1,6 @@
 import type { GardenView } from '../types'
 import { activityArt, koi } from './crab'
-import { ACTIVITIES, clamp, makeCtx, mix, shade, sunTimes } from './sky'
+import { ACTIVITIES, clamp, makeCtx, mix, palShown, shade, sunTimes } from './sky'
 import type { Ctx } from './sky'
 
 // The garden is drawn in real pixels, measured from the middle of the window's
@@ -764,10 +764,10 @@ const weatherFx = (x: Ctx): string => {
     let leaves = ''
     let blown = ''
     for (let i = 0; i < 7; i++) {
-      leaves += `M${R(rnd() * 880)},${R(rnd() * 500)}l10,-3`
-      blown += `M${R(rnd() * 880)},${R(rnd() * 500)}l7,-2`
+      leaves += `M${R(rnd() * 880)},${R(rnd() * 500)}l10,3`
+      blown += `M${R(rnd() * 880)},${R(rnd() * 500)}l7,2`
     }
-    s += `<pattern id="lf" width="900" height="520" patternUnits="userSpaceOnUse" patternTransform="rotate(-10)">${speckle(leaves, x.g('#8fbf63'), 4.4)}${speckle(blown, c('#f7b9cd'), 4.4, 0.9)}</pattern><rect class="lf" x="-4000" y="-2700" width="9000" height="3200" fill="url(#lf)"/>`
+    s += `<pattern id="lf" width="900" height="520" patternUnits="userSpaceOnUse" patternTransform="rotate(10)">${speckle(leaves, x.g('#8fbf63'), 4.4)}${speckle(blown, c('#f7b9cd'), 4.4, 0.9)}</pattern><rect class="lf" x="-4000" y="-2700" width="9000" height="3200" fill="url(#lf)"/>`
   } else {
     // Petals fall through a box around each cherry tree: the big one by the bridge, the one behind the tea room.
     for (const [left, top, wide, tall, count] of [[-1090, -560, 600, 540, 7], [880, -540, 310, 330, 4]] as const) {
@@ -847,11 +847,13 @@ const motion = (v: GardenView): string => {
     '@keyframes f0{25%{transform:translate(46px,-28px)}50%{transform:translate(96px,10px)}75%{transform:translate(34px,34px)}}' +
     '@keyframes f1{20%{transform:translate(-40px,-20px)}50%{transform:translate(-84px,-44px)}80%{transform:translate(-30px,18px)}}' +
     '@keyframes f2{30%{transform:translate(28px,36px)}60%{transform:translate(-36px,22px)}85%{transform:translate(-18px,-24px)}}' +
-    `.rn{animation:rn ${v.weather === 'storm' ? 0.6 : 1.2}s linear infinite}@keyframes rn{to{transform:translate(-46.6px,173.9px)}}` +
+    `.rn{animation:rn ${v.weather === 'storm' ? 0.6 : 1.2}s linear infinite}@keyframes rn{to{transform:translate(46.6px,173.9px)}}` +
     '.sn{animation:sn 30s linear infinite}@keyframes sn{to{transform:translateY(600px)}}' +
     '.pt{animation:pt 30s linear infinite}@keyframes pt{to{transform:translateY(450px)}}' +
-    '.lf{animation:lf 50s linear infinite}@keyframes lf{to{transform:translate(-886.3px,156.3px)}}' +
+    '.lf{animation:lf 50s linear infinite}@keyframes lf{to{transform:translate(886.3px,156.3px)}}' +
     '.bob{animation:bob 5s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-2.5px)}}' +
+    '.bu{animation:bu 7s ease-in-out infinite}@keyframes bu{50%{transform:translate(-8px,-12px)}}' +
+    '.kb{animation:kb 1.6s ease-in-out infinite alternate}@keyframes kb{from{transform:translateY(-14px)}to{transform:translateY(10px)}}' +
     '.zz,.st{animation:zz 4s ease-in-out infinite}@keyframes zz{0%{opacity:0;transform:translateY(6px)}45%{opacity:.9}100%{opacity:0;transform:translateY(-10px)}}' +
     '.fl{animation:fl 3s ease-in-out infinite alternate}@keyframes fl{from{opacity:.6}}' +
     '.lt{animation:lt 10s linear infinite}@keyframes lt{0%,90%,95%,100%{opacity:0}91%,94%{opacity:.95}}' +
@@ -928,7 +930,7 @@ export const buildScene = (v: GardenView): string => {
     `<linearGradient id="mi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mist}" stop-opacity="0"/><stop offset=".5" stop-color="${mist}" stop-opacity=".62"/><stop offset="1" stop-color="${mist}" stop-opacity="0"/></linearGradient>` +
     `<pattern id="st" width="640" height="520" patternUnits="userSpaceOnUse">${speckle(dots(320, 260, 320, 260, 26, stars), '#fff', 2)}${speckle(dots(320, 260, 320, 260, 8, stars), '#fff', 3.6)}</pattern>` +
     `<pattern id="fc" width="24" height="26" patternUnits="userSpaceOnUse"><path d="M4,2V26M16,6V26M0,10H24M0,19H24" stroke="${fence}" stroke-width="2.4" fill="none"/></pattern>` +
-    `<pattern id="rn" width="250" height="180" patternUnits="userSpaceOnUse" patternTransform="rotate(15)"><path d="${rainPath}" stroke="${rain}" stroke-width="${v.weather === 'storm' ? 2.2 : 1.7}" stroke-linecap="round" opacity=".5"/></pattern>` +
+    `<pattern id="rn" width="250" height="180" patternUnits="userSpaceOnUse" patternTransform="rotate(-15)"><path d="${rainPath}" stroke="${rain}" stroke-width="${v.weather === 'storm' ? 2.2 : 1.7}" stroke-linecap="round" opacity=".5"/></pattern>` +
     `<pattern id="sn" width="700" height="600" patternUnits="userSpaceOnUse">${speckle(dots(350, 300, 350, 300, 38, drops), '#fff', 5, 0.9)}${speckle(dots(350, 300, 350, 300, 15, drops), '#fff', 8.5, 0.9)}</pattern>`
   const slot = (layer: string): string => (act.layer === layer ? act.svg : '')
   // Fixed: one unit is one pixel. Scaled: the old behaviour, the whole picture stretched to cover the window.
@@ -970,5 +972,5 @@ const clock = (minute: number): string => `${Math.floor(minute / 60)}:${String(m
 /** The scene in words, for a reader who cannot see it and for /garden. */
 export const describe = (v: GardenView): string => {
   const sky = v.weather === 'clear' ? 'a clear sky' : v.weather === 'cloudy' ? 'a few clouds' : v.weather === 'overcast' ? 'an overcast sky' : v.weather === 'storm' ? 'a thunderstorm' : v.weather
-  return `A garden with a pond, a red bridge and a tea house at ${clock(v.minute)} under ${sky}${v.windy ? ', windy' : ''}. The crab is ${ACTIVITIES[v.activity] ?? 'resting'}.`
+  return `A garden with a pond, a red bridge and a tea house at ${clock(v.minute)} under ${sky}${v.windy ? ', windy' : ''}. The crab is ${ACTIVITIES[v.activity] ?? 'resting'}${palShown(v) && v.activity !== 'kemari' ? ', with a purple friend visiting' : ''}.`
 }
