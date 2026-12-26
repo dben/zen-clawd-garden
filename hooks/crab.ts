@@ -34,6 +34,8 @@ type Pal = {
 }
 
 type Act = {
+  /** Horizontal limits of extended props, in garden coordinates. */
+  extent?: readonly [number, number]
   at: readonly [number, number]
   scale?: number
   isFlipped?: boolean
@@ -57,7 +59,7 @@ const COATS = {
 const crab = (x: Ctx, p: Pose, coat: keyof typeof COATS = 'coral'): string => {
   const body = x.c(COATS[coat].body)
   const dark = x.c(COATS[coat].dark)
-  const light = x.c(COATS[coat].light)
+  const light = mix(x.c(COATS[coat].light), '#ffda92', x.sky.glow * 0.35)
   const ink = x.c('#2b1b17')
   const d = p.isSitting === true ? 8 : 0
   const la = p.la ?? [-44, -32]
@@ -91,7 +93,7 @@ const crab = (x: Ctx, p: Pose, coat: keyof typeof COATS = 'coral'): string => {
     s += `<ellipse cx="-5" cy="-61" rx="24" ry="8" fill="${x.c('#3d4a6b')}"/><circle cx="-5" cy="-70" r="3" fill="${x.c('#3d4a6b')}"/>`
   }
   const lean = p.tilt === undefined && p.lift === undefined ? '' : ` transform="translate(0,${-(p.lift ?? 0)}) rotate(${p.tilt ?? 0})"`
-  return `<g class="bob"><g${lean}>${s}</g></g>`
+  return `<ellipse rx="34" ry="5" fill="#192234" opacity=".23"/><g class="bob"><g${lean}>${s}</g></g>`
 }
 
 /** A koi seen through the water. */
@@ -136,6 +138,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
   }),
 
   water: x => ({
+    extent: [-670, -460],
     at: [-520, -36],
     isFlipped: true,
     pose: { hat: 'kasa', ra: [50, -34] },
@@ -146,6 +149,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
   }),
 
   feedkoi: x => ({
+    extent: [-556, -275],
     at: [-484, -68],
     pose: { eyes: 'happy', la: [-44, -36], ra: [44, -66] },
     front:
@@ -157,6 +161,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
   }),
 
   rake: x => ({
+    extent: [650, 835],
     at: [712, -46],
     pose: { hat: 'kasa', ra: [46, -38] },
     front:
@@ -172,6 +177,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
   }),
 
   sweep: x => ({
+    extent: [830, 1034],
     at: [896, -132],
     pose: { ra: [44, -42] },
     front:
@@ -181,6 +187,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
   }),
 
   picnic: x => ({
+    extent: [-902, -666],
     at: [-790, -58],
     pose: { isSitting: true, eyes: 'happy', ra: [42, -46] },
     back:
@@ -206,6 +213,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
   }),
 
   fish: x => ({
+    extent: [300, 546],
     at: [484, -170],
     isFlipped: true,
     pose: { hat: 'kasa', ra: [46, -40] },
@@ -216,6 +224,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
   }),
 
   paint: x => ({
+    extent: [414, 640],
     at: [496, -34],
     pose: { hat: 'beret', la: [-46, -36], ra: [48, -60] },
     front:
@@ -246,6 +255,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
   }),
 
   lanterns: x => ({
+    extent: [446, 608],
     at: [510, -173],
     pose: { ra: [44, -52], eyes: 'up' },
     front: `<path d="M44,-52 L58,-62" stroke="${x.c('#c8b08a')}" stroke-width="2.6" stroke-linecap="round"/><circle cx="58" cy="-66" r="10" fill="#ffd98a" opacity=".45"/><path d="M58,-72 q4.5,5 0,10 q-4.5,-5 0,-10 z" fill="#ffcf5a"/>`,
@@ -255,6 +265,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
   flute: x => {
     const ink = mix(x.c('#3a3340'), '#f6edd2', x.night)
     return {
+      extent: [-710, -528],
       at: [-647, -217],
       pose: { isSitting: true, eyes: 'closed', la: [-40, -26], ra: [40, -20] },
       front: `<path d="M-4,-30 L52,-14" stroke="${x.c('#c9b07a')}" stroke-width="4.5" stroke-linecap="round"/><g class="st">${note(64, -64, ink)}${note(88, -88, ink)}${note(56, -104, ink)}</g>`,
@@ -263,6 +274,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
   },
 
   stargaze: x => ({
+    extent: [440, 654],
     at: [512, -34],
     pose: { eyes: 'up', ra: [44, -42] },
     front:
@@ -285,6 +297,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
   }),
 
   umbrella: x => ({
+    extent: [834, 1034],
     at: [896, -132],
     pose: { eyes: 'happy', ra: [34, -62] },
     front:
@@ -295,6 +308,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
   }),
 
   puddles: x => ({
+    extent: [-840, -640],
     at: [-740, -34],
     pose: { eyes: 'happy', hat: 'rain', lift: 15, la: [-44, -70], ra: [44, -70] },
     back:
@@ -323,19 +337,21 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
   }),
 
   kite: x => ({
+    extent: [-800, -363],
     at: [-740, -36],
     pose: { eyes: 'up', tilt: -5, ra: [44, -72] },
     world:
-      '<path d="M-689,-119 Q-640,-380 -424,-552" stroke="#fff" stroke-width="1.3" fill="none" opacity=".85"/>' +
+      '<g class="kite"><path d="M-689,-119 Q-640,-380 -424,-552" stroke="#fff" stroke-width="1.3" fill="none" opacity=".85"/>' +
       `<g transform="translate(-420,-560) rotate(-24)"><path d="M0,44 q-16,18 -2,36 q14,16 -2,34 q-12,14 -4,30" stroke="${x.c('#f3c14e')}" stroke-width="3.2" fill="none" stroke-linecap="round"/>` +
       `<path d="M0,-36 L25,0 L0,46 L-25,0 Z" fill="${x.c('#e0563f')}"/><path d="M0,-36 V46 M-25,0 H25" stroke="${x.c('#f7d9a8')}" stroke-width="1.8"/>` +
-      `<circle cx="-8" cy="-6" r="2.6" fill="${x.c('#2b1b17')}"/><circle cx="8" cy="-6" r="2.6" fill="${x.c('#2b1b17')}"/></g>`,
+      `<circle cx="-8" cy="-6" r="2.6" fill="${x.c('#2b1b17')}"/><circle cx="8" cy="-6" r="2.6" fill="${x.c('#2b1b17')}"/></g></g>`,
     pal: { at: [-890, -40], pose: { ...cheer, eyes: 'up' } },
   }),
 
   snowcrab: x => {
     const white = x.c('#f6f8fb')
     return {
+      extent: [420, 676],
       at: [482, -26],
       pose: { eyes: 'happy', ra: [46, -38] },
       front:
@@ -354,6 +370,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
   },
 
   lanternwalk: x => ({
+    extent: [440, 592],
     at: [506, -36],
     pose: { hat: 'kasa', ra: [44, -50] },
     front:
@@ -363,6 +380,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
   }),
 
   bubbles: x => ({
+    extent: [-851, -500],
     at: [-560, -40],
     isFlipped: true,
     pose: { eyes: 'happy', ra: [44, -54] },
@@ -370,7 +388,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
     world: ([[-660, -150, 12], [-712, -214, 9], [-776, -170, 15], [-690, -268, 7], [-840, -236, 11], [-630, -118, 6], [-760, -300, 8]] as const)
       .map(([bx, by, r], i) => bubble(x, bx, by, r, i))
       .join(''),
-    pal: { at: [-880, -40], pose: cheer },
+    pal: { at: [-798, -40], pose: cheer },
   }),
 
   read: x => ({
@@ -384,6 +402,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
   }),
 
   boats: x => ({
+    extent: [-650, -286],
     at: [-590, -98],
     pose: { isSitting: true, eyes: 'happy', ra: [46, -40] },
     front: `<g transform="translate(58,-44) scale(.7)"><path d="M-16,0 h32 l-7,8 h-18 z" fill="${x.c('#f4efe2')}"/><path d="M-3,0 L-3,-18 L11,0 Z" fill="${x.c('#fbf8f0')}"/></g>`,
@@ -396,6 +415,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
   }),
 
   plant: x => ({
+    extent: [-670, -500],
     at: [-600, -38],
     pose: { eyes: 'happy', la: [-40, -22], ra: [44, -40] },
     back: `<ellipse cx="62" cy="-2" rx="24" ry="7" fill="${x.c('#7a5a3e')}"/>`,
@@ -405,6 +425,7 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
   }),
 
   fireflies: x => ({
+    extent: [490, 772],
     at: [560, -40],
     pose: { eyes: 'happy', ra: [46, -56] },
     front:
@@ -416,20 +437,21 @@ const ACTS: Record<string, (x: Ctx) => Act> = {
   }),
 
   kemari: x => ({
-    at: [-880, -40],
+    extent: [-920, -560],
+    at: [-856, -40],
     pose: { eyes: 'up', tilt: 6, lift: 4, la: [-46, -46], ra: [44, -56] },
     world:
-      '<path d="M-840,-110 Q-740,-330 -640,-110" stroke="#fff" stroke-width="2.4" stroke-dasharray="2 10" stroke-linecap="round" fill="none" opacity=".6"/>' +
+      '<path d="M-816,-110 Q-740,-330 -664,-110" stroke="#fff" stroke-width="2.4" stroke-dasharray="2 10" stroke-linecap="round" fill="none" opacity=".6"/>' +
       `<g class="kb"><circle cx="-740" cy="-224" r="12" fill="${x.c('#f3efe4')}"/><path d="M-752,-224 q12,-8 24,0 M-740,-236 q-7,12 0,24" stroke="${x.c('#c76a4a')}" stroke-width="2" fill="none"/></g>`,
-    pal: { at: [-600, -40], isFlipped: true, pose: { eyes: 'up', tilt: 6, lift: 4, la: [-46, -46], ra: [44, -56] } },
+    pal: { at: [-624, -40], isFlipped: true, pose: { eyes: 'up', tilt: 6, lift: 4, la: [-46, -46], ra: [44, -56] } },
   }),
 }
 
 /** The crab at its current activity, placed in the garden. */
-export const activityArt = (x: Ctx): { x: number; layer: Layer; svg: string } => {
+export const activityArt = (x: Ctx): { left: number; right: number; actorsLeft: number; actorsRight: number; layer: Layer; svg: string } => {
   const make = ACTS[x.v.activity] ?? ACTS.tea
   if (make === undefined) {
-    return { x: 500, layer: 'main', svg: '' }
+    return { left: 0, right: 0, actorsLeft: 0, actorsRight: 0, layer: 'main', svg: '' }
   }
   // The crab and what it holds keep more of their own colour than the scenery does, so it reads at night.
   const soft: Ctx = { ...x, c: x.cc }
@@ -438,8 +460,15 @@ export const activityArt = (x: Ctx): { x: number; layer: Layer; svg: string } =>
   const place = (at: readonly [number, number], k: number, isFlipped: boolean | undefined, art: string): string =>
     `<g transform="translate(${at[0]},${at[1]}) scale(${isFlipped === true ? -k : k},${k})">${art}</g>`
   const pal = act.pal !== undefined && palShown(x.v) ? act.pal : undefined
+  const friendX = pal?.at[0] ?? act.at[0]
+  // Leave room for outstretched arms, hats and the gentle sway.
+  const actorsLeft = Math.min(act.at[0], friendX) - 72
+  const actorsRight = Math.max(act.at[0], friendX) + 72
   return {
-    x: act.at[0],
+    actorsLeft,
+    actorsRight,
+    left: Math.min(actorsLeft, act.extent?.[0] ?? actorsLeft) - 16,
+    right: Math.max(actorsRight, act.extent?.[1] ?? actorsRight) + 16,
     layer: act.layer ?? 'main',
     svg:
       (act.world ?? '') +
