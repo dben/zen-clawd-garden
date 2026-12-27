@@ -99,6 +99,11 @@ test('every activity and weather draws within the size a scene may be', async ($
       expect(source.length).toBeGreaterThan(10000)
       expect(source.length).toBeLessThan(131072)
       expect(source.includes('NaN') || source.includes('undefined')).toBe(false)
+      // The backdrop budget counts even unused definitions.
+      for (const id of ['st', 'rn', 'sn']) {
+        expect(source.includes(`<pattern id="${id}"`)).toBe(source.includes(`url(#${id})`))
+      }
+      expect(source.includes('<image')).toBe(false)
       await ui.unmount()
     }
   }

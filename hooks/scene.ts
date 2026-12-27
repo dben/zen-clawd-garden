@@ -112,12 +112,9 @@ const cloud = (cx: number, cy: number, w: number, rnd: () => number): string => 
     const h = Math.min(span * 0.56, w * (0.07 + 0.13 * Math.sin((Math.PI * (i + 0.5)) / n)) * (0.75 + rnd() * 0.5))
     d += `a${R(span / 2)},${R(h)} 0 0,1 ${R(span)},0`
   })
-  // The underside: two or three shallow bellies, so the cloud has some body.
-  const bellies = 2 + Math.floor(rnd() * 2)
-  const across = R(w / bellies)
-  for (let i = 0; i < bellies; i++) {
-    d += `a${R(across / 2)},${R(w * (0.045 + rnd() * 0.04))} 0 0,1 ${-across},0`
-  }
+  // A low, continuous base joins the lobes. Break off a thin wisp on wide clouds.
+  d += `q${R(-w / 2)},${R(w * 0.055)} ${-R(w)},0`
+  if (w > 290) d += `zM${R(cx - w * 0.54)},${R(cy + 13)}q52,-4 96,0q-43,3 -96,0`
   return `${d}z`
 }
 
@@ -161,11 +158,12 @@ const cherry = (x: Ctx, bx: number, by: number, s: number, seed: number, blobs: 
       twigs += `M${R(cx + side * rx * 0.72)},${R(cy - ry * 0.3)}l${R(side * 22 * s)},${R(-12 * s)}m${R(-side * 8 * s)},${R(4 * s)}l${R(side * 4 * s)},${R(-12 * s)}`
     }
   })
-  const tones = [x.c('#ea93b4'), x.c('#f5b5cb'), x.c('#fbd4e1')] as const
+  const tones = [x.c('#ea93b4'), x.c('#f5b5cb'), x.c(x.isSnowy ? '#fff9fb' : '#fbd4e1')] as const
   const [back, middle, front] = tiers.map(tier => filled(tier.deep, tones[0]) + filled(tier.mid, tones[1]) + filled(tier.light, tones[2]))
   return (
     (back ?? '') +
     trunk +
+    (x.isSnowy ? `<path d="M${P(30, -160)}Q${P(63, -190)} ${P(118, -216)}Q${P(66, -198)} ${P(30, -160)}M${P(-10, -130)}Q${P(-16, -174)} ${P(-58, -222)}Q${P(-13, -182)} ${P(-10, -130)}" fill="${x.c('#f4f7fa')}"/>` : '') +
     (middle ?? '') +
     (front ?? '') +
     speckle(rosy, x.c('#e27fa3'), r1(5 * s), 0.75) +
@@ -192,8 +190,8 @@ const pine = (x: Ctx, bx: number, by: number, s: number, seed: number, flip = 1)
   return (
     `<path d="M${P(-6, 2)}C${P(-14, -34)} ${P(14, -52)} ${P(4, -86)}C${P(-2, -106)} ${P(14, -118)} ${P(20, -136)}" stroke="${x.c('#5b4435')}" stroke-width="${r1(9 * s)}" fill="none" stroke-linecap="round"/>` +
     `<path d="M${P(2, -60)}L${P(-32, -72)}M${P(6, -98)}L${P(42, -102)}M${P(-2, -24)}C${P(-6, -44)} ${P(8, -58)} ${P(2, -80)}" stroke="${x.c('#7a5d4a')}" stroke-width="${r1(3.4 * s)}" fill="none" stroke-linecap="round"/>` +
-    filled(dark, x.g('#3b7a54')) +
-    filled(light, x.g('#5fa372')) +
+    filled(dark, x.isSnowy ? x.c('#52776b') : x.g('#3b7a54')) +
+    filled(light, x.isSnowy ? x.c('#f4f7fa') : x.g('#5fa372')) +
     speckle(glints, x.g('#8cc79a'), r1(3 * s), 0.8)
   )
 }
@@ -229,7 +227,7 @@ type Shrubs = { shade: string; dark: string; light: string; blooms: Map<string, 
 const newShrubs = (): Shrubs => ({ shade: '', dark: '', light: '', blooms: new Map() })
 
 const addBush = (to: Shrubs, cx: number, by: number, w: number, rnd: () => number, flower?: string): void => {
-  const h = w * (0.48 + rnd() * 0.2)
+  const h = w * (0.34 + rnd() * 0.46)
   const rx = R(w * 0.56)
   const ry = R(w * 0.09)
   to.shade += `M${R(cx) - rx},${R(by)}a${rx},${ry} 0 1,0 ${rx * 2},0a${rx},${ry} 0 1,0 ${-rx * 2},0`
@@ -241,7 +239,8 @@ const addBush = (to: Shrubs, cx: number, by: number, w: number, rnd: () => numbe
 }
 
 const drawShrubs = (x: Ctx, shrubs: Shrubs): string => {
-  let s = `<path d="${shrubs.shade}" fill="${x.c('#2f5a3a')}" opacity=".22"/>` + filled(shrubs.dark, x.g('#4d8a58')) + filled(shrubs.light, x.g('#69a66c'))
+  let s = `<path d="${shrubs.shade}" fill="${x.c('#2f5a3a')}" opacity=".22"/>` + filled(shrubs.dark, x.isSnowy ? x.c('#71958a') : x.g('#4d8a58')) + filled(shrubs.light, x.isSnowy ? x.c('#f4f7fa') : x.g('#69a66c'))
+  if (x.isSnowy) return s
   for (const [flower, d] of shrubs.blooms) {
     s += speckle(d, x.c(flower), 5.2)
   }
@@ -249,6 +248,7 @@ const drawShrubs = (x: Ctx, shrubs: Shrubs): string => {
 }
 
 const rock = (x: Ctx, cx: number, by: number, w: number, h: number, hasMoss = false): string =>
+  `<ellipse cx="${R(cx + w * 0.1)}" cy="${by}" rx="${R(w * 0.62)}" ry="${R(h * 0.17)}" fill="#182438" opacity=".18"/>` +
   `<path d="M${R(cx - w / 2)},${by}Q${R(cx - w * 0.46)},${R(by - h)} ${R(cx - w * 0.06)},${R(by - h)}Q${R(cx + w * 0.42)},${R(by - h * 0.94)} ${R(cx + w / 2)},${by}Z" fill="${x.c('#84868e')}"/>` +
   `<path d="M${R(cx - w * 0.06)},${R(by - h)}Q${R(cx + w * 0.42)},${R(by - h * 0.94)} ${R(cx + w / 2)},${by}H${R(cx + w * 0.1)}Q${R(cx + w * 0.12)},${R(by - h * 0.5)} ${R(cx - w * 0.06)},${R(by - h)}Z" fill="${x.c('#6c6e77')}"/>` +
   `<path d="M${R(cx - w * 0.3)},${R(by - h * 0.56)}Q${R(cx - w * 0.16)},${R(by - h * 0.88)} ${R(cx + w * 0.04)},${R(by - h * 0.84)}" stroke="${x.isSnowy ? x.c('#f4f7fa') : x.c('#b3b5bb')}" stroke-width="${x.isSnowy ? 5 : 2.6}" fill="none" stroke-linecap="round"/>` +
@@ -279,7 +279,9 @@ const bamboo = (x: Ctx, cx: number, by: number, count: number, tall: number, see
       for (let f = 0; f < 4; f++) {
         const deg = (side > 0 ? 8 + f * 26 : 172 - f * 26) + (rnd() - 0.5) * 14 - gust
         const len = 17 + rnd() * 9
-        const leaf = `M${ex},${ey}l${R(Math.cos((deg * Math.PI) / 180) * len)},${R(Math.sin((deg * Math.PI) / 180) * len)}`
+        const dx = R(Math.cos((deg * Math.PI) / 180) * len)
+        const dy = R(Math.sin((deg * Math.PI) / 180) * len)
+        const leaf = `M${ex},${ey}q${R(dx / 2 + dy / 4)},${R(dy / 2 - dx / 4)} ${dx},${dy}z`
         if (f % 2 === 0) {
           dark += leaf
         } else {
@@ -290,7 +292,7 @@ const bamboo = (x: Ctx, cx: number, by: number, count: number, tall: number, see
   }
   return (
     `<g class="sw d${seed % 8}"><path d="${stalks}" stroke="${x.g('#5f8f45')}" stroke-width="7.5" fill="none" stroke-linecap="round"/><path d="${stalks}" stroke="${x.g('#86b35c')}" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="36 3"/>` +
-    `<path d="${twigs}" stroke="${x.g('#6f9f4a')}" stroke-width="1.6" fill="none"/>${speckle(dark, x.g('#6a9c48'), 4.6)}${speckle(light, x.g('#a2cc6e'), 3.8)}</g>`
+    `<path d="${twigs}" stroke="${x.g('#6f9f4a')}" stroke-width="1.6" fill="none"/>${filled(dark, x.g('#548649'))}${filled(light, x.g('#a2cc6e'))}</g>`
   )
 }
 
@@ -444,25 +446,27 @@ const land = (x: Ctx): string => {
   }
   s += `<path d="M-420,-290C-200,-360 -30,-520 70,-620Q100,-648 140,-650Q180,-648 205,-622C300,-520 470,-360 700,-290Z" fill="${x.isSnowy ? mix(peak, cap, 0.35) : peak}"/>`
   s += `<path d="M140,-650Q180,-648 205,-622C300,-520 470,-360 700,-290H300C250,-400 190,-530 140,-650Z" fill="${shade(peak, 0.84)}" opacity=".55"/>`
-  s += `<path d="M2,-554C27,-578 50,-600 70,-620Q100,-648 140,-650Q180,-648 205,-622C224,-602 246,-579 271,-555l-30,-18 -18,32 -30,-36 -22,40 -32,-44 -26,44 -30,-40 -26,36 -28,-34 -27,21Z" fill="${cap}"/>`
-  s += `<path d="M140,-650Q180,-648 205,-622C224,-602 246,-579 271,-555l-30,-18 -18,32 -30,-36 -12,22C172,-590 156,-622 140,-650Z" fill="${shade(cap, 0.9)}" opacity=".6"/>`
+  s += `<path d="M2,-554C27,-578 50,-600 70,-620Q100,-648 140,-650Q180,-648 205,-622C224,-602 246,-579 271,-555L223,-578L242,-534L181,-588L165,-565L147,-590L121,-530L119,-569L97,-553L100,-589L42,-538L56,-582Z" fill="${cap}"/>`
+  s += `<path d="M140,-650Q180,-648 205,-622C224,-602 246,-579 271,-555L223,-578L242,-534L181,-588L174,-578Q156,-622 140,-650Z" fill="${shade(cap, 0.9)}" opacity=".6"/>`
+  s += `<path d="M100,-589Q42,-495 -95,-420L42,-538ZM147,-590L170,-486L143,-535L121,-530ZM181,-588Q274,-457 403,-420L242,-534Z" fill="${cap}" opacity=".12"/>`
   // Nearer hills, haze, and the wooded far bank.
   s += `<path d="${ridge(13, HORIZON, 26, 96, 340)}" fill="${mix(g('#86a890'), sky.low, 0.38)}"/>`
-  s += `<rect x="-3000" y="${HORIZON - 100}" width="6000" height="130" fill="url(#mi)" opacity="${x.v.weather === 'fog' ? 1 : 0.6}"/>`
+  s += `<rect x="-3000" y="${HORIZON - 100}" width="6000" height="130" fill="url(#mi)" opacity="${x.v.weather === 'fog' ? 1 : 0.75}"/>`
   let far = ''
   let near = ''
   let cedars = ''
   for (let px = -WIDE; px < WIDE; px += 60 + rnd() * 40) {
     far += mound(px, HORIZON + 6, 40 + rnd() * 24, 46 + rnd() * 34, rnd, 4)
     if (rnd() < 0.12) {
-      cedars += `M${R(px - 15)},${HORIZON}l15,${R(-74 - rnd() * 40)}l15,${R(74 + rnd() * 40)}z`
+      const top = HORIZON - R(84 + rnd() * 22)
+      cedars += `M${R(px)},${top}l-11,31 6,-2 -13,27 8,-3 -13,38h46l-13,-38 8,3 -13,-27 6,2z`
     }
   }
   for (let px = -WIDE; px < WIDE; px += 70 + rnd() * 44) {
     near += mound(px, HORIZON + 8, 38 + rnd() * 20, 26 + rnd() * 22, rnd, 4)
   }
-  const wood = mix(g('#5f9470'), sky.low, 0.22)
-  s += `<path d="${cedars}" fill="${mix(g('#3f7458'), sky.low, 0.2)}"/><path d="${far}" fill="${wood}"/><path d="${near}" fill="${mix(g('#4f8762'), sky.low, 0.1)}"/>`
+  const wood = mix(c('#5f9470'), sky.low, x.isSnowy ? 0.62 : 0.22)
+  s += `<path d="${cedars}" fill="${mix(g('#3f7458'), sky.low, 0.2)}"/><path d="${far}" fill="${wood}"/><path d="${near}" fill="${mix(c('#4f8762'), sky.low, x.isSnowy ? 0.42 : 0.1)}"/>`
   // The lawn, with a low fence along its far edge.
   s += `<rect x="-3000" y="${HORIZON - 16}" width="6000" height="26" fill="url(#fc)"/>`
   s += `<path d="M-3000,${HORIZON + 4}Q-1500,${HORIZON - 12} 0,${HORIZON}T3000,${HORIZON + 2}V80H-3000Z" fill="url(#lw)"/>`
@@ -476,12 +480,14 @@ const land = (x: Ctx): string => {
 const hedgerow = (x: Ctx): string => {
   const rnd = rng(31)
   const shrubs = newShrubs()
-  for (let px = -WIDE + 40; px < WIDE; px += 150 + rnd() * 110) {
+  for (let px = -WIDE + 40; px < WIDE; px += 110 + rnd() * 225) {
     const pick = rnd()
     if ((px > -560 && px < -330) || (px > 870 && px < 1070)) {
       continue
     }
-    addBush(shrubs, px, HORIZON + 40 + rnd() * 18, 58 + rnd() * 44, rnd, pick < 0.32 ? '#f08fb0' : pick < 0.46 ? '#fbf3f6' : pick < 0.56 ? '#f2c14e' : undefined)
+    const by = HORIZON + 32 + rnd() * 22
+    if (pick > 0.68) addBush(shrubs, px - 49, by - 6, 56, rnd)
+    addBush(shrubs, px, by, 50 + rnd() * 62, rnd, pick < 0.32 ? '#f08fb0' : pick < 0.46 ? '#fbf3f6' : pick < 0.56 ? '#f2c14e' : undefined)
   }
   return drawShrubs(x, shrubs)
 }
@@ -573,7 +579,11 @@ const teaHouse = (x: Ctx, glow: number): { back: string; front: string } => {
   const inside = mix(c('#5d4636'), '#f0b25a', glow * 0.5)
   const lamp = mix(c('#d94a3a'), '#ffb14a', glow * 0.65)
   // The veranda stands on short posts over foundation stones.
-  let back = `<rect x="1234" y="636" width="282" height="24" fill="${woodDark}" opacity=".55"/><path d="M1242,636V662M1308,636V662M1442,636V662M1508,636V662" stroke="${wood}" stroke-width="7"/>`
+  let back = `<ellipse cx="1380" cy="663" rx="166" ry="12" fill="#182438" opacity=".24"/>`
+  if (glow > 0.2) {
+    back += `<ellipse cx="1360" cy="676" rx="190" ry="57" fill="url(#hl)" opacity="${r1(glow * 0.65)}"/>`
+  }
+  back += `<rect x="1234" y="636" width="282" height="24" fill="${woodDark}" opacity=".55"/><path d="M1242,636V662M1308,636V662M1442,636V662M1508,636V662" stroke="${wood}" stroke-width="7"/>`
   back += `<path d="M1232,664q10,-9 20,0zM1298,664q10,-9 20,0zM1432,664q10,-9 20,0zM1498,664q10,-9 20,0z" fill="${stone}"/>`
   back += `<rect x="1254" y="512" width="242" height="118" fill="${plaster}"/>`
   // Left bay: sliding paper screens over a low timber panel.
@@ -588,6 +598,7 @@ const teaHouse = (x: Ctx, glow: number): { back: string; front: string } => {
   if (glow > 0.2) {
     back += `<ellipse cx="1375" cy="580" rx="230" ry="150" fill="url(#hl)" opacity="${r1(glow * 0.5)}"/>`
   }
+  back += '<path d="M1254,522h242v22q-121,-20 -242,0Z" fill="#211828" opacity=".16"/>'
   let front = `<path d="M1256,512V628M1340,524V628M1420,524V628M1494,512V628" stroke="${wood}" stroke-width="6"/><rect x="1248" y="510" width="254" height="16" fill="${woodDark}"/>`
   // A short split curtain over the door.
   front += `<path d="M1344,526h23v21h-23zM1368.500,526h23v23h-23zM1393,526h23v21h-23z" fill="${c('#3f5b7d')}"/><path d="M1355.500,537h.1M1380,538h.1M1404.500,537h.1" stroke="${c('#e9e4d4')}" stroke-width="6" stroke-linecap="round"/>`
@@ -609,16 +620,26 @@ const teaHouse = (x: Ctx, glow: number): { back: string; front: string } => {
   return { back, front }
 }
 
-const pond = (x: Ctx, orb: Orb | null): string => {
+const pond = (x: Ctx, orb: Orb | null, glow: number): string => {
   const { sky, c, g } = x
-  let s = `<path d="M-722,-170C-722,-218 -560,-242 -100,-240C260,-238 518,-222 524,-170C530,-120 300,-102 -100,-100C-540,-98 -722,-124 -722,-170Z" fill="url(#pw)" stroke="${g('#6d9a5c')}" stroke-width="5"/>`
-  s += `<ellipse cx="-100" cy="-214" rx="430" ry="15" fill="${sky.low}" opacity=".24"/>`
+  // Keep the two landings fixed while the banks curve around them.
+  const shore = 'M-733,-164C-726,-221 -591,-211 -490,-226S-276,-250 -142,-242S-14,-230 100,-237S247,-221 333,-221C461,-221 526,-193 524,-165Q522,-134 424,-122C269,-109 263,-92 97,-102S-112,-87 -235,-99S-389,-92 -473,-101Q-688,-105 -733,-164Z'
+  let s = `<clipPath id="pool"><path d="${shore}"/></clipPath>`
+  s += `<path d="${shore}" fill="url(#pw)" stroke="${g('#6d9a5c')}" stroke-width="5"/>`
+  s += `<g clip-path="url(#pool)"><path d="${shore}" fill="none" stroke="${c('#234d59')}" stroke-width="17" opacity=".21"/>`
+  // Broken reflections of the far shore, reeds, pine, bridge and dock.
+  s += `<path d="M-414,-224Q-318,-238 -177,-222Q-290,-216 -414,-224M-218,-213q90,-7 145,1q-83,4 -145,-1M38,-215q101,-13 200,0q-128,5 -200,0M201,-205q118,-6 189,1q-72,3 -189,-1" fill="${sky.low}" opacity=".32"/>`
+  s += `<path d="M-510,-148q81,-7 150,0q-40,5 -150,0M-465,-139l29,4 2,-10 5,9 43,-2 -23,5 -47,0ZM-457,-126q26,-5 58,0Z M-53,-240l20,29 4,-18 9,23 3,-34ZM354,-109l9,-26 6,19 9,-30 3,38ZM390,-160h134l-14,10 -112,1ZM401,-145h67l-62,4Z" fill="${c('#25474c')}" opacity=".27"/>`
+  s += `<path d="M-730,-158Q-653,-116 -570,-157Q-655,-132 -730,-158" fill="${c('#832a20')}" opacity=".31"/>`
+  if (glow > 0.15) {
+    s += `<ellipse cx="485" cy="-183" rx="90" ry="44" fill="url(#hl)" opacity="${r1(glow * 0.7)}"/><path d="M431,-190l63,-2 -12,4ZM450,-181l67,-3 -14,5ZM462,-173h36l-27,3ZM426,-142h48l-17,3Z" fill="#ffd98a" opacity="${r1(glow * 0.65)}"/>`
+  }
   if (orb !== null) {
     const ox = R(clamp((orb.across - 0.5) * 1900, -360, 380))
     s += `<g fill="${orb.colour}" opacity="${r1(orb.opacity * 0.42)}"><ellipse cx="${ox}" cy="-200" rx="30" ry="2.2"/><ellipse cx="${ox + 6}" cy="-186" rx="46" ry="2.6"/><ellipse cx="${ox - 8}" cy="-171" rx="58" ry="3"/><ellipse cx="${ox + 4}" cy="-156" rx="40" ry="2.6"/><ellipse cx="${ox}" cy="-142" rx="22" ry="2.2"/></g>`
   }
   // Each koi swims a slow circle, seen at the pond's own slant, nose first.
-  for (const [i, cx, cy, radius, from, hex, spot] of [[0, -150, -172, 92, 200, '#f08a3c', '#fbf3e4'], [1, 250, -166, 78, 40, '#fbf3e4', '#e8553c'], [2, 40, -160, 112, 100, '#e8553c', '#fbf3e4'], [3, -60, -178, 58, 290, '#f2b33c', '#fbf3e4']] as const) {
+  for (const [i, cx, cy, radius, from, hex, spot] of [[0, -150, -172, 92, 200, '#f08a3c', '#fbf3e4'], [1, 250, -166, 78, 40, '#fbf3e4', '#e8553c'], [2, 40, -166, 96, 100, '#e8553c', '#fbf3e4'], [3, -60, -178, 58, 290, '#f2b33c', '#fbf3e4']] as const) {
     s += `<g transform="translate(${cx},${cy}) scale(1,.46)"><g transform="rotate(${from})"><g class="k${i}"><g transform="translate(${radius},0) rotate(${i % 2 === 0 ? 90 : -90}) scale(1.2,1.7)">${koi(x, 0, 0, 0, hex, spot)}</g></g></g></g>`
   }
   for (const [px, py, pr] of [[-190, -150, 20], [-150, -137, 15], [-290, -124, 18], [130, -190, 17], [-360, -160, 14], [330, -134, 16], [20, -160, 15], [210, -120, 14], [-600, -128, 15]] as const) {
@@ -634,8 +655,12 @@ const pond = (x: Ctx, orb: Orb | null): string => {
     rings += `<ellipse class="rp d${i % 8}" cx="${R(-600 + drops() * 1040)}" cy="${R(-222 + drops() * 104)}" rx="${r1(rr)}" ry="${r1(rr * 0.27)}"/>`
   }
   s += `<g fill="none" stroke="#fff" stroke-width="1.6" opacity=".4">${rings}</g>`
+  s += '</g>'
+  if (x.isSnowy) {
+    s += `<path d="M-452,-230Q-356,-253 -231,-246Q-276,-239 -331,-240T-452,-230M120,-239Q178,-248 299,-223L192,-232Z M-345,-94q64,-10 135,0q-66,6 -135,0M121,-98q87,0 139,-3q-58,14 -139,3" fill="${c('#f4f7fa')}"/>`
+  }
   s += reeds(x, -676, -124) + reeds(x, 372, -112) + reeds(x, -30, -236)
-  for (const [px, py, prx, pry] of [[-690, -130, 18, 8], [-634, -112, 24, 10], [-552, -102, 18, 8], [-430, -97, 22, 9], [-300, -98, 17, 7], [-110, -97, 22, 9], [70, -99, 18, 8], [250, -105, 24, 10], [392, -118, 19, 8], [474, -136, 17, 8], [514, -160, 13, 7]] as const) {
+  for (const [px, py, prx, pry] of [[-677, -124, 16, 7], [-649, -115, 9, 5], [-627, -111, 17, 9], [-399, -100, 21, 9], [-372, -97, 11, 6], [-144, -96, 15, 7], [170, -97, 20, 10], [198, -96, 12, 6], [217, -100, 9, 4], [395, -118, 18, 8], [467, -131, 13, 6]] as const) {
     s += `<ellipse cx="${px}" cy="${py}" rx="${prx}" ry="${pry}" fill="${c('#9a9aa0')}"/><ellipse cx="${px - 3}" cy="${py - 3}" rx="${r1(prx * 0.6)}" ry="${r1(pry * 0.45)}" fill="${x.isSnowy ? c('#f4f7fa') : c('#b6b6bc')}" opacity=".8"/>`
   }
   return s
@@ -658,7 +683,6 @@ const bridge = (x: Ctx): { deck: string; rail: string } => {
   const red = x.c('#b23c2c')
   const deep = x.c('#832a20')
   const deck =
-    `<path d="M240,704 Q325,764 410,702" stroke="${red}" stroke-width="7" fill="none" opacity=".18"/>` +
     `<path d="M232,700 Q325,604 418,698" stroke="${deep}" stroke-width="6" fill="none"/><path d="M232,694 Q325,598 418,692" stroke="${red}" stroke-width="9" fill="none" stroke-linecap="round"/>`
   let posts = ''
   for (const t of [0.03, 0.22, 0.41, 0.59, 0.78, 0.97]) {
@@ -678,6 +702,7 @@ const stoneLantern = (x: Ctx, glow: number): string => {
   const stone = c('#a9a59b')
   const stoneDark = c('#8c887f')
   let s = glow > 0.15 ? `<circle class="fl" cx="1070" cy="631" r="74" fill="url(#hl)" opacity="${r1(glow)}"/>` : ''
+  if (glow > 0.15) s += `<ellipse cx="1070" cy="695" rx="98" ry="33" fill="url(#hl)" opacity="${r1(glow * 0.7)}"/>`
   s += `<rect x="1050" y="686" width="40" height="9" rx="2" fill="${stone}"/><rect x="1063" y="650" width="14" height="37" fill="${stoneDark}"/><rect x="1050" y="642" width="40" height="9" rx="2" fill="${stone}"/>`
   s += `<rect x="1056" y="620" width="28" height="23" fill="${stoneDark}"/><rect x="1062" y="624" width="16" height="15" rx="2" fill="${mix(c('#4a4640'), '#ffd27a', glow)}"/>`
   s += `<path d="M1038,623Q1070,594 1102,623Q1070,614 1038,623Z" fill="${x.isSnowy ? c('#f4f7fa') : stone}"/><circle cx="1070" cy="603" r="5.5" fill="${stone}"/>`
@@ -744,11 +769,14 @@ const foreground = (x: Ctx): string => {
   const { g } = x
   const rnd = rng(53)
   let blades = ''
-  for (let px = -WIDE; px < WIDE; px += 90 + rnd() * 110) {
-    const at = R(px)
-    blades += `M${at},4q-6,-18 -11,-30M${at + 4},4q0,-20 2,-37M${at + 8},4q6,-16 13,-27`
+  for (let px = -WIDE; px < WIDE; px += 90 + rnd() * 240) {
+    const count = 1 + Math.floor(rnd() * 3)
+    for (let i = 0; i < count; i++) {
+      const h = R(12 + rnd() * 28)
+      blades += `M${R(px + i * 19)},5q-2,-12 -12,${-h}q12,7 13,${h - 6}q2,-19 10,${-h}l-6,${h + 6}z`
+    }
   }
-  let s = `<path d="${blades}" stroke="${g('#4e8f50')}" stroke-width="3" fill="none" stroke-linecap="round"/>`
+  let s = filled(blades, g('#4e8f50'))
   for (const px of [-1064, 1050, -2000, 2060]) {
     s += `<g fill="${g('#4f9160')}"><path d="M${px},6q-44,-52 -12,-96q32,42 12,96z"/><path d="M${px + 36},6q-10,-62 30,-86q10,50 -30,86z"/></g><path d="M${px - 32},6q-46,-30 -40,-74q40,22 40,74z" fill="${g('#5fa56e')}"/>`
   }
@@ -875,25 +903,38 @@ const motion = (v: GardenView): string => {
   )
 }
 
-/** Centres the garden where asked and, in a window too narrow to show the crab, slides it into view. */
-const placement = (crabX: number, shift: number, isFixed: boolean): string => {
-  const at = crabX + shift
-  const toward = at < 0 ? 1 : -1
-  const reach = Math.abs(at) + 105
+/** Keep the requested offset until a prop would leave the window. If the
+ * entire activity cannot fit, prefer the actors, then centre them as a pair. */
+const placement = (act: ReturnType<typeof activityArt>, { shift, fixed: isFixed, activity }: GardenView): string => {
+  const { left, right, actorsLeft, actorsRight } = act
+  const reach = Math.max(right + shift, -left - shift)
+  const centre = R(-(left + right) / 2)
+  const pair = R(-(actorsLeft + actorsRight) / 2)
   let css = `#w{transform:translateX(${shift}px)}`
+  // Steepen the flight path around the raised hand when the string spans
+  // more than the available width. Rotate the string and kite together.
+  if (activity === 'kite') {
+    const narrow = isFixed ? `max-width:${right - left}px` : `max-aspect-ratio:${right - left}/900`
+    css += `@media (${narrow}){.kite{transform-origin:-689px -119px;transform:rotate(-34deg)}}`
+  }
   if (isFixed) {
-    for (let width = 2200; width >= 500; width -= 100) {
-      const over = reach - (width - 50) / 2
-      if (over > 0) {
-        css += `@media (max-width:${width}px){#w{transform:translateX(${R(shift + toward * over)}px)}}`
-      }
+    const fit = (lo: number, hi: number, preferred: number): string =>
+      `clamp(calc(${-lo}px - 50vw),${preferred}px,calc(50vw - ${hi}px))`
+    css += `@media (max-width:${2 * reach}px){#w{transform:translateX(${fit(left, right, shift)})}}`
+    if (left !== actorsLeft || right !== actorsRight) {
+      css += `@media (max-width:${right - left}px){#w{transform:translateX(${fit(actorsLeft, actorsRight, centre)})}}`
     }
+    css += `@media (max-width:${actorsRight - actorsLeft}px){#w{transform:translateX(${pair}px)}}`
   } else {
-    for (const tenths of [20, 18, 16, 14, 12, 10, 8, 6]) {
-      const over = reach - 45 * tenths
-      if (over > 0) {
-        css += `@media (max-aspect-ratio:${tenths}/10){#w{transform:translateX(${R(shift + toward * over)}px)}}`
-      }
+    // In the sliced viewBox the visible width is 900 times the aspect ratio.
+    for (let tenths = 22; tenths >= 4; tenths--) {
+      const half = Math.min(975, 45 * (tenths - 1))
+      if (half >= reach) continue
+      let offset = clamp(shift, -left - half, half - right)
+      if (2 * half < right - left) offset = clamp(centre, -actorsLeft - half, half - actorsRight)
+      if (2 * half < actorsRight - actorsLeft) offset = pair
+      css += `@media (max-aspect-ratio:${tenths}/10){#w{transform:translateX(${offset}px)}}`
+      if (2 * half < actorsRight - actorsLeft) break
     }
   }
   return css
@@ -928,19 +969,19 @@ export const buildScene = (v: GardenView): string => {
     `<linearGradient id="pw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${water[0]}"/><stop offset="1" stop-color="${water[1]}"/></linearGradient>` +
     `<linearGradient id="lw" gradientUnits="userSpaceOnUse" x1="0" y1="${HORIZON}" x2="0" y2="0"><stop offset="0" stop-color="${g('#97c981')}"/><stop offset="1" stop-color="${g('#5e9d5a')}"/></linearGradient>` +
     `<linearGradient id="mi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mist}" stop-opacity="0"/><stop offset=".5" stop-color="${mist}" stop-opacity=".62"/><stop offset="1" stop-color="${mist}" stop-opacity="0"/></linearGradient>` +
-    `<pattern id="st" width="640" height="520" patternUnits="userSpaceOnUse">${speckle(dots(320, 260, 320, 260, 26, stars), '#fff', 2)}${speckle(dots(320, 260, 320, 260, 8, stars), '#fff', 3.6)}</pattern>` +
+    (sky.stars > 0.03 ? `<pattern id="st" width="640" height="520" patternUnits="userSpaceOnUse">${speckle(dots(320, 260, 320, 260, 26, stars), '#fff', 2)}${speckle(dots(320, 260, 320, 260, 8, stars), '#fff', 3.6)}</pattern>` : '') +
     `<pattern id="fc" width="24" height="26" patternUnits="userSpaceOnUse"><path d="M4,2V26M16,6V26M0,10H24M0,19H24" stroke="${fence}" stroke-width="2.4" fill="none"/></pattern>` +
-    `<pattern id="rn" width="250" height="180" patternUnits="userSpaceOnUse" patternTransform="rotate(-15)"><path d="${rainPath}" stroke="${rain}" stroke-width="${v.weather === 'storm' ? 2.2 : 1.7}" stroke-linecap="round" opacity=".5"/></pattern>` +
-    `<pattern id="sn" width="700" height="600" patternUnits="userSpaceOnUse">${speckle(dots(350, 300, 350, 300, 38, drops), '#fff', 5, 0.9)}${speckle(dots(350, 300, 350, 300, 15, drops), '#fff', 8.5, 0.9)}</pattern>`
+    (x.isWet ? `<pattern id="rn" width="250" height="180" patternUnits="userSpaceOnUse" patternTransform="rotate(-15)"><path d="${rainPath}" stroke="${rain}" stroke-width="${v.weather === 'storm' ? 2.2 : 1.7}" stroke-linecap="round" opacity=".5"/></pattern>` : '') +
+    (x.isSnowy ? `<pattern id="sn" width="700" height="600" patternUnits="userSpaceOnUse">${speckle(dots(350, 300, 350, 300, 38, drops), '#fff', 5, 0.9)}${speckle(dots(350, 300, 350, 300, 15, drops), '#fff', 8.5, 0.9)}</pattern>` : '')
   const slot = (layer: string): string => (act.layer === layer ? act.svg : '')
   // Fixed: one unit is one pixel. Scaled: the old behaviour, the whole picture stretched to cover the window.
   const root = v.fixed
     ? '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">'
     : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1950 900" preserveAspectRatio="xMidYMax slice">'
   const frame = 'transform="translate(-378.8,-776.4) scale(.85)"'
-  return (
+  const svg = (
     root +
-    `<style>#a{overflow:visible}${placement(act.x, v.shift, v.fixed)}${v.motion ? motion(v) : ''}</style><defs>${defs}</defs>` +
+    `<style>#a{overflow:visible}${placement(act, v)}${v.motion ? motion(v) : ''}</style><defs>${defs}</defs>` +
     heavens(x, sun, moon) +
     '<svg id="a" x="50%" y="100%" overflow="visible"><g id="w">' +
     land(x) +
@@ -948,11 +989,13 @@ export const buildScene = (v: GardenView): string => {
     `<g class="sy d5">${cherry(x, 965, -258, 0.82, 23, CHERRY_SMALL)}</g>` +
     outskirts(x) +
     bamboo(x, 606, -256, 8, 290, 29) +
+    (glow > 0.2 ? `<ellipse cx="650" cy="-300" rx="102" ry="132" fill="url(#hl)" opacity="${r1(glow * 0.4)}"/>` : '') +
     `<g ${frame}>${house.back}</g>` +
     slot('house') +
     `<g ${frame}>${house.front}</g>` +
     backPlanting(x) +
-    pond(x, sun ?? moon) +
+    `<path d="M-1045,-158q26,-31 107,-25q60,-35 165,-11q96,-9 152,29q-58,36 -159,29q-66,18 -166,-3q-87,1 -99,-19Z" fill="${c('#20384a')}" opacity=".16"/>` +
+    pond(x, sun ?? moon, glow) +
     `<g transform="translate(-972,-859)">${isle(x)}</g>` +
     furnishings(x, glow) +
     `<g class="sy d2">${cherry(x, -830, -158, 1.04, 17, CHERRY_FULL)}</g>` +
@@ -965,6 +1008,9 @@ export const buildScene = (v: GardenView): string => {
     precipitation(x) +
     '</svg>'
   )
+  // In SVG path data a minus sign starts a new number. Keep other attributes
+  // (especially CSS and transforms) untouched. Saves about 8k per backdrop.
+  return svg.replace(/ d="[^"]*"/g, path => path.replace(/[ ,]-/g, '-'))
 }
 
 const clock = (minute: number): string => `${Math.floor(minute / 60)}:${String(minute % 60).padStart(2, '0')}`
